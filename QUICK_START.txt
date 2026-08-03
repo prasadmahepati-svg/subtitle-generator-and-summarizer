@@ -1,0 +1,377 @@
+================================================================================
+QUICK START REFERENCE - COMMAND CHEATSHEET
+Subtitle Generator and Summarizer
+================================================================================
+
+FASTEST WAY TO GET STARTED:
+
+1. SETUP (One-time only):
+   ────────────────────────────────────────────────────────────────────────
+
+   Open PowerShell in project directory and run:
+
+   # Create virtual environment
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+
+   # Install dependencies
+   pip install -r requirements.txt
+
+   # Verify installation
+   python -c "import whisper; import moviepy; print('✓ Ready')"
+
+
+2. GENERATE SAMPLE VIDEOS (Optional - for testing):
+   ────────────────────────────────────────────────────────────────────────
+
+   python create_sample_videos.py
+
+   Creates: 3 realistic sample lecture videos (~500MB)
+   Time: 10-15 minutes
+   Output: ./sample_videos/lecture_*.mp4
+
+
+3. ADD YOUR OWN VIDEOS (If not using samples):
+   ────────────────────────────────────────────────────────────────────────
+
+   Copy your .mp4/.mov files to:
+   ./sample_videos/
+
+   Or from PowerShell:
+   Copy-Item "C:\path\to\video.mp4" ".\sample_videos\"
+
+
+4. PROCESS ALL VIDEOS:
+   ────────────────────────────────────────────────────────────────────────
+
+   python process_videos_walkthrough.py
+
+   Full pipeline:
+   ✓ Detect videos
+   ✓ Extract audio
+   ✓ Transcribe with Whisper
+   ✓ Split into sections
+   ✓ Summarize each section
+   ✓ Generate SRT subtitles
+   ✓ Create reports
+
+   Time: ~2 minutes per 10-minute video
+
+
+5. REVIEW OUTPUT:
+   ────────────────────────────────────────────────────────────────────────
+
+   Location: ./processing_output/
+
+   Files created:
+   ├── *.srt              → Load into video player
+   ├── *_summary.txt      → Course materials
+   ├── *_transcript.txt   → Full transcripts
+   ├── *_metadata.json    → Processing details
+   └── PROCESSING_REPORT.txt → Summary
+
+
+================================================================================
+COMMON COMMANDS REFERENCE
+================================================================================
+
+BASIC OPERATIONS:
+──────────────────────────────────────────────────────────────────────────
+
+Check if dependencies installed:
+  pip list | grep -E "whisper|moviepy|transformers"
+
+Update all packages:
+  pip install -r requirements.txt --upgrade
+
+Verify video files:
+  dir .\sample_videos\
+
+Check disk space:
+  Get-Volume
+
+Run in background (won't block terminal):
+  python process_videos_walkthrough.py > processing.log 2>&1 &
+
+
+JUPYTER NOTEBOOK:
+──────────────────────────────────────────────────────────────────────────
+
+Start Jupyter:
+  jupyter notebook
+
+Open in browser: http://localhost:8888
+
+Then:
+  1. Select: Subtitle_Generator_and_Summarizer.ipynb
+  2. Run each cell sequentially
+  3. Modify examples for your videos
+
+
+DIRECTORY STRUCTURE:
+──────────────────────────────────────────────────────────────────────────
+
+Current project structure:
+
+subtitle generator/
+├── ✓ Subtit le_Generator_and_Summarizer.ipynb
+├── ✓ subtitle_generator.py
+├── ✓ utils.py
+├── ✓ create_sample_videos.py          [NEW]
+├── ✓ process_videos_walkthrough.py    [NEW]
+├── ✓ SETUP_GUIDE.txt                  [NEW]
+├── ✓ README.md
+├── ✓ requirements.txt
+├── sample_videos/                     ← PUT YOUR VIDEOS HERE
+│   └── (your video files)
+└── processing_output/                 ← OUTPUT FILES HERE
+    ├── lecture_01_*.srt
+    ├── lecture_01_*_summary.txt
+    ├── lecture_01_*_transcript.txt
+    ├── lecture_01_*_metadata.json
+    ├── logs/
+    └── PROCESSING_REPORT.txt
+
+
+TROUBLESHOOTING COMMANDS:
+──────────────────────────────────────────────────────────────────────────
+
+Check Python version:
+  python --version
+
+Check FFmpeg:
+  ffmpeg -version
+
+Verify Whisper:
+  whisper --version
+
+Test video file:
+  ffmpeg -v error -i "video.mp4" -f null - 2>&1
+
+Clear cache (if issues):
+  rm -r ~/.cache/huggingface  [Linux/Mac]
+  rmdir /s "%USERPROFILE%\.cache\huggingface"  [Windows]
+
+Check available GPU:
+  python -c "import torch; print(torch.cuda.is_available())"
+
+
+FILE OPERATIONS:
+──────────────────────────────────────────────────────────────────────────
+
+List videos to process:
+  Get-ChildItem .\sample_videos\ -Filter *.mp4
+
+Create output directory:
+  mkdir processing_output
+
+Clean old output:
+  Remove-Item .\processing_output\* -Recurse
+
+View processing report:
+  Get-Content .\processing_output\PROCESSING_REPORT.txt
+
+Open video with subtitles (Windows):
+  Start .\sample_videos\video.mp4
+
+View SRT file:
+  Get-Content .\processing_output\lecture_01.srt | head -20
+
+Check file sizes:
+  Get-ChildItem .\processing_output\ | Select Name, @{Name="Size(MB)";Expression={[math]::Round($_.Length/1MB,2)}}
+
+
+PERFORMANCE OPTIMIZATION:
+──────────────────────────────────────────────────────────────────────────
+
+Use smaller/faster models:
+  Edit process_videos_walkthrough.py:
+  
+  config = {
+      'whisper_model': 'tiny',        # Faster: tiny, base, small
+      'summarization_model': 'facebook/bart-base',  # Smaller
+  }
+
+Check RAM usage:
+  Get-Process | Where-Object {$_.Name -eq 'python'} | Select Name, WS
+
+Monitor during processing:
+  Get-Process python -ErrorAction SilentlyContinue | Measure-Object -Property WS -Sum
+
+Enable GPU acceleration (if NVIDIA GPU available):
+  pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+
+
+ADVANCED USAGE:
+──────────────────────────────────────────────────────────────────────────
+
+Process single video programmatically:
+  python -c "
+from subtitle_generator import SubtitleGenerator
+gen = SubtitleGenerator()
+gen.process_video('sample_videos/video.mp4', 'output_name')
+"
+
+Test Whisper transcription on audio:
+  python -c "
+import whisper
+model = whisper.load_model('base')
+result = model.transcribe('audio.wav')
+print(result['text'])
+"
+
+Test summarization:
+  python -c "
+from transformers import pipeline
+summarizer = pipeline('summarization', model='facebook/bart-large-cnn')
+text = 'Your text here...' * 10
+summary = summarizer(text, max_length=100)
+print(summary[0]['summary_text'])
+"
+
+Validate SRT file:
+  python -c "
+from utils import SubtitleUtils
+is_valid, msg = SubtitleUtils.validate_srt_file('file.srt')
+print(f'Valid: {is_valid} - {msg}')
+"
+
+
+TESTING:
+──────────────────────────────────────────────────────────────────────────
+
+Test all components:
+  python -c "
+import moviepy.editor as mpy
+import whisper
+from transformers import pipeline
+from jiwer import wer
+from rouge_score import rouge_scorer
+print('✓ All modules loaded successfully')
+"
+
+Quick end-to-end test:
+  # Uses sample data from notebook
+  jupyter nbconvert --to notebook --execute Subtitle_Generator_and_Summarizer.ipynb
+
+
+USEFUL LINKS:
+──────────────────────────────────────────────────────────────────────────
+
+FFmpeg download: https://ffmpeg.org/download.html
+Python download: https://www.python.org/downloads/
+Whisper docs: https://github.com/openai/whisper
+HuggingFace: https://huggingface.co/
+VLC Player: https://www.videolan.org/
+
+
+STEP-BY-STEP QUICK START:
+──────────────────────────────────────────────────────────────────────────
+
+For impatient users, copy & paste these commands:
+
+# 1. Setup (skip if already done)
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# 2. Create sample videos OR copy your own videos to ./sample_videos/
+python create_sample_videos.py
+
+# OR copy your videos:
+Copy-Item "C:\path\to\your\videos\*.mp4" ".\sample_videos\"
+
+# 3. Run the processing pipeline
+python process_videos_walkthrough.py
+
+# 4. Check results
+Get-ChildItem .\processing_output\
+
+# 5. Open subtitles with VLC or your player
+# Files are in ./processing_output/*.srt
+
+
+EXPECTED OUTPUT:
+──────────────────────────────────────────────────────────────────────────
+
+After running process_videos_walkthrough.py, you'll see:
+
+✓ Video discovery (lists found videos)
+✓ Audio extraction progress
+✓ Whisper transcription progress
+✓ Chunking and summarization
+✓ SRT file generation
+✓ Validation status
+✓ File paths created
+
+Final output directory structure:
+processing_output/
+├── lecture_01_intro_to_ml.srt           [Professional subtitle file]
+├── lecture_01_intro_to_ml_summary.txt   [Concise summary 80-100 words]
+├── lecture_01_intro_to_ml_transcript.txt [Full transcript ~2000+ words]
+├── lecture_01_intro_to_ml_metadata.json [Processing metadata]
+├── lecture_02_...
+├── lecture_03_...
+├── logs/
+│   └── processing_20260302_143022.log   [Detailed processing log]
+└── PROCESSING_REPORT.txt                [Summary report]
+
+
+GETTING HELP:
+──────────────────────────────────────────────────────────────────────────
+
+1. Check SETUP_GUIDE.txt (comprehensive guide)
+2. Review README.md (full documentation)
+3. Check logs: ./processing_output/logs/
+4. Review EVALUATION_REPORT.txt (quality metrics)
+5. See inline code comments in modules
+6. Test with sample videos first
+
+
+TIME ESTIMATES:
+──────────────────────────────────────────────────────────────────────────
+
+Activity                        CPU Time    GPU Time    Disk Space
+─────────────────────────────────────────────────────────────────────
+Fresh install                   5 min       5 min       5 GB
+Generate 3 sample videos        15 min      15 min      500 MB
+Process 3 × 10-min videos       5-10 min    2-3 min     1-2 GB
+Review & verify outputs         5 min       5 min       -
+Total first-time setup          ~30 min     ~25 min     6-7 GB
+
+
+COMMON QUESTIONS:
+──────────────────────────────────────────────────────────────────────────
+
+Q: How long does it take?
+A: ~2 minutes per 10-minute video on CPU, ~30 sec on GPU
+
+Q: How much disk space needed?
+A: 20GB for models + 5-10GB for outputs
+
+Q: Can I use my own videos?
+A: Yes! Just copy them to ./sample_videos/ and run process_videos_walkthrough.py
+
+Q: What video formats work?
+A: MP4, MOV, AVI, MKV, FLV (anything FFmpeg supports)
+
+Q: Can I improve accuracy?
+A: Use larger models (medium/large Whisper) - but slower & needs more RAM
+
+Q: Is GPU required?
+A: No, but it makes things 5-10x faster
+
+Q: Can I process many videos?
+A: Yes, the script handles batch processing automatically
+
+Q: How do I import subtitles to my LMS?
+A: VLC player → Subtitles menu. Also check your LMS documentation.
+
+
+═════════════════════════════════════════════════════════════════════════════
+
+Ready to start? Run this:
+
+python process_videos_walkthrough.py
+
+═════════════════════════════════════════════════════════════════════════════
